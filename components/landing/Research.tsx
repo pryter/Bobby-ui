@@ -1,130 +1,72 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRightIcon } from "@heroicons/react/20/solid"
-import PixelMotif, { type MotifMode } from "@/components/PixelMotif"
+import { ArrowUpRightIcon } from "@heroicons/react/20/solid"
+import { CONTAINER, Eyebrow, SECTION, SectionTitle, rise } from "@/components/landing/primitives"
 
 // ─── Research ─────────────────────────────────────────────────────────────────
-// Home-page research block: three solid tiles (yellow, black, warm grey), each
-// framed as the question the area tries to answer, with the site's pixel motif
-// in the corner.
+// Pure typography, set as an editorial index rather than columns (so it never
+// echoes the numbered "How we work" columns below): three full-width rows
+// between hairlines, each a large one-line title (kept a step below the
+// section heading so the hierarchy reads right) with its description
+// beside it and a round arrow at the far end. Hovering a row nudges the title
+// and fills the arrow. On phones the rows stack title-over-line.
 
-const AREAS: {
-  slug: string
-  n: string
-  title: string
-  question: string
-  line: string
-  bg: string
-  text: string
-  sub: string
-  motif: string
-  mode: MotifMode
-}[] = [
-  {
-    slug: "intelligence",
-    n: "01",
-    title: "Intelligence",
-    question: "Does it understand what you meant?",
-    line: "Working out what you're asking, even when you phrase it loosely.",
-    bg: "bg-primary",
-    text: "text-black",
-    sub: "text-black/65",
-    motif: "rgba(0,0,0,0.88)",
-    mode: "dissolve",
-  },
-  {
-    slug: "rag",
-    n: "02",
-    title: "RAG",
-    question: "Can every answer show its source?",
-    line: "Answers from your own code and documents, with the file, line or page they came from.",
-    bg: "bg-[#111113] dark:bg-[#1a1a1d]",
-    text: "text-white",
-    sub: "text-white/55",
-    motif: "rgb(var(--primary-400))",
-    mode: "rings",
-  },
-  {
-    slug: "integration",
-    n: "03",
-    title: "Integration",
-    question: "Does it fit into how you work?",
-    line: "It plugs into the tools you already use, from your repos to your coding agent, so you keep working without switching.",
-    bg: "bg-[#efeee9] dark:bg-[#f3f1ea]",
-    text: "text-gray-900",
-    sub: "text-gray-900/55",
-    motif: "rgb(var(--primary-600))",
-    mode: "bars",
-  },
+const AREAS = [
+  { slug: "intelligence", title: "Machine Intelligence", line: "Working out what you mean, however you phrase it." },
+  { slug: "rag", title: "Grounded Retrieval", line: "Answers from your own code and docs, with sources." },
+  { slug: "integration", title: "Workflow Integration", line: "Fitting into the tools and workflows you already use." },
 ]
-
-const EASE = [0.22, 1, 0.36, 1] as const
-const rise = (y: number) => ({
-  hidden: { opacity: 0, y },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
-})
 
 export default function Research() {
   return (
-    <section id="research" className="scroll-mt-24 px-5 pb-32 pt-8 md:px-12">
+    <section id="research" className={`scroll-mt-24 ${SECTION} pb-24 md:pb-32`}>
       <motion.div
-        className="mx-auto max-w-6xl"
+        className={`${CONTAINER} border-t border-gray-200/80 pt-12 dark:border-white/[0.08] md:pt-16`}
         initial="hidden"
         whileInView="shown"
         viewport={{ once: true, margin: "-15% 0px -15% 0px" }}
         transition={{ staggerChildren: 0.08, delayChildren: 0.05 }}
       >
-        <motion.div variants={rise(32)} className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-primary-600 dark:text-primary">
-              Research
-            </p>
-            <h2 className="text-4xl font-bold tracking-tight md:text-5xl">More than search.</h2>
-            <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-gray-500 dark:text-gray-400">
-              Search finds the words you typed. We build systems that read what&apos;s there and work out what you meant.
-            </p>
-          </div>
-          <a
-            href="/docs/research/intelligence"
-            className="text-sm font-semibold text-gray-900 underline decoration-primary decoration-2 underline-offset-4 dark:text-white"
-          >
-            Read the research notes
-          </a>
+        <motion.div variants={rise(32)} className="mb-12 md:mb-16">
+          <Eyebrow>Research focus</Eyebrow>
+          <SectionTitle>
+            From your question
+            <br />
+            to an answer you can trust.
+          </SectionTitle>
         </motion.div>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {AREAS.map((a, i) => (
-            <motion.a
-              key={a.slug}
-              href={`/docs/research/${a.slug}`}
-              variants={rise(40)}
-              className={`group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[28px] p-7 md:p-8 ${a.bg}`}
-            >
-              {/* inset so the corner pixels clear the card's rounded corner */}
-              <div aria-hidden className="absolute bottom-0 left-0 right-4 top-4">
-                <PixelMotif
-                  color={a.motif}
-                  mode={a.mode}
-                  title={`${a.n} ${a.title}`}
-                  index={i}
-                  className="transition-transform duration-700 ease-out group-hover:scale-[1.04] [transform-origin:top_right]"
-                />
-              </div>
-              <span className={`absolute left-7 top-7 font-mono text-xs md:left-8 md:top-8 ${a.sub}`}>
-                {a.n}&nbsp;&nbsp;<span className={`font-sans text-sm font-semibold ${a.text}`}>{a.title}</span>
-              </span>
-              <h3 className={`relative text-[1.75rem] font-bold leading-[1.08] tracking-tight md:text-[2rem] ${a.text}`}>
-                {a.question}
-              </h3>
-              <p className={`relative mt-4 max-w-[30ch] text-[15px] leading-relaxed ${a.sub}`}>{a.line}</p>
-              <span className={`relative mt-6 inline-flex items-center gap-1.5 text-sm font-semibold ${a.text}`}>
-                Read more
-                <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-              </span>
-            </motion.a>
+        <ul className="border-t border-gray-200 dark:border-white/10">
+          {AREAS.map((a) => (
+            <motion.li key={a.slug} variants={rise(24)} className="border-b border-gray-200 dark:border-white/10">
+              <a
+                href={`/docs/research/${a.slug}`}
+                className="group grid items-center gap-2.5 py-7 md:grid-cols-12 md:gap-10 md:py-8 lg:py-9"
+              >
+                {/* Stays a step below the section title (SectionTitle tops out at 3.25rem) */}
+                <h3
+                  className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-medium leading-[1.1] tracking-[-0.025em]
+                             transition-transform duration-500 ease-out group-hover:translate-x-2 md:col-span-7"
+                >
+                  {a.title}
+                </h3>
+                <p className="max-w-[34ch] text-[15px] leading-relaxed text-gray-500 dark:text-gray-400 sm:text-base md:col-span-4">
+                  {a.line}
+                </p>
+                <span
+                  aria-hidden
+                  className="hidden h-11 w-11 items-center justify-center justify-self-end rounded-full border border-gray-300
+                             text-gray-900 transition-colors duration-300 group-hover:border-gray-900 group-hover:bg-gray-900
+                             group-hover:text-white dark:border-white/20 dark:text-white dark:group-hover:border-white
+                             dark:group-hover:bg-white dark:group-hover:text-gray-900 md:col-span-1 md:flex"
+                >
+                  <ArrowUpRightIcon className="h-5 w-5 transition-transform duration-300 group-hover:rotate-45" />
+                </span>
+              </a>
+            </motion.li>
           ))}
-        </div>
+        </ul>
       </motion.div>
     </section>
   )

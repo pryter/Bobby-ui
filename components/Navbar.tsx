@@ -39,9 +39,21 @@ const BobbyMark = () => (
   </svg>
 )
 
-export default function Navbar({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
+// `hidden` lets a page keep the nav out of the way (e.g. the landing page while
+// its hero is on screen): the pills slide up and fade out, ignore pointer
+// events and drop out of the tab order. An open mobile menu always stays.
+export default function Navbar({
+  dark,
+  onToggle,
+  hidden = false,
+}: {
+  dark: boolean
+  onToggle: () => void
+  hidden?: boolean
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [winH, setWinH] = useState(844)
+  const concealed = hidden && !menuOpen
 
   const { compact } = useContext(DeepDiveNavContext)
 
@@ -74,8 +86,10 @@ export default function Navbar({ dark, onToggle }: { dark: boolean; onToggle: ()
       {/* ── DESKTOP pill ─────────────────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: -14 }}
-        animate={{ opacity: 1, y: 0 }}
+        animate={{ opacity: concealed ? 0 : 1, y: concealed ? -24 : 0 }}
         transition={{ duration: 0.5, ease: [0.22, 0.1, 0.35, 1] }}
+        inert={concealed}
+        style={{ pointerEvents: concealed ? "none" : undefined }}
         className="fixed top-5 inset-x-0 z-[60] hidden sm:flex sm:justify-center px-4"
       >
         <div className="flex items-center gap-1 px-2 py-1.5 rounded-full
@@ -118,9 +132,11 @@ export default function Navbar({ dark, onToggle }: { dark: boolean; onToggle: ()
       {/* ── MOBILE morphing element ─────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, y: -14, borderRadius: 9999 }}
+        inert={concealed}
+        style={{ pointerEvents: concealed ? "none" : undefined }}
         animate={{
-          opacity: 1,
-          y: 0,
+          opacity: concealed ? 0 : 1,
+          y: concealed ? -24 : 0,
           width: menuOpen ? 288 : "auto",
           height: menuOpen ? winH - 32 : "auto",
           borderRadius: menuOpen ? 24 : 100,
@@ -277,9 +293,10 @@ export default function Navbar({ dark, onToggle }: { dark: boolean; onToggle: ()
       {/* ── MOBILE CTA ───────────────────────────────────────────────────── */}
       <motion.button
         initial={{ opacity: 0, y: -14 }}
+        inert={concealed}
         animate={{
-          opacity: menuOpen ? 0 : 1,
-          y: 0,
+          opacity: menuOpen || concealed ? 0 : 1,
+          y: concealed ? -24 : 0,
           width: compact ? 44 : "auto",
         }}
         transition={{
@@ -289,7 +306,7 @@ export default function Navbar({ dark, onToggle }: { dark: boolean; onToggle: ()
         }}
         onClick={() => window.open(CTA_HREF, "_blank", "noopener,noreferrer")}
         className="fixed top-5 right-4 z-[60] sm:hidden h-11 shadow-md rounded-full font-bold text-black flex items-center justify-end overflow-hidden"
-        style={{ background: "rgb(var(--primary-400))", pointerEvents: menuOpen ? "none" : "auto" }}
+        style={{ background: "rgb(var(--primary-400))", pointerEvents: menuOpen || concealed ? "none" : "auto" }}
         aria-label={CTA_LABEL}
       >
         <motion.span
