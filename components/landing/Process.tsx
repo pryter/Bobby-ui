@@ -17,7 +17,7 @@ const STEPS = [
 
 export default function Process() {
   return (
-    <section id="process" className={`${SECTION} pb-24 md:pb-32`}>
+    <section id="process" className={`${SECTION} pb-24 md:pb-32 lg:pb-[139px]`}>
       <motion.div
         className={CONTAINER}
         initial="hidden"
@@ -42,7 +42,7 @@ export default function Process() {
                 {String(i + 1).padStart(2, "0")}
               </span>
               <h3 className="mt-3 text-xl font-semibold tracking-tight">{s.title}</h3>
-              <p className="mt-2 max-w-[28ch] text-[15px] leading-relaxed text-gray-500 dark:text-gray-400">{s.line}</p>
+              <p className="mt-2 max-w-[28ch] text-[15px] leading-6 text-gray-500 dark:text-gray-400">{s.line}</p>
             </motion.li>
           ))}
         </ol>

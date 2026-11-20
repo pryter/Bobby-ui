@@ -17,7 +17,7 @@ import Research from "@/components/landing/Research"
 import SelectedWork from "@/components/landing/SelectedWork"
 import Process from "@/components/landing/Process"
 import About from "@/components/landing/About"
-import ClosingCta from "@/components/landing/ClosingCta"
+import { BODY } from "@/components/landing/primitives"
 import { UCELOT_URL } from "@/lib/products"
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -25,20 +25,18 @@ const EASE = [0.22, 1, 0.36, 1] as const
 const HEADLINE = ["Research in intelligence.", "Built into real products."]
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
-// Framed landscape card (the nav stays hidden until the hero has scrolled
-// away, so the card is framed by the same gutter on top as at the sides), then
-// a two-column row: headline left, short pitch + CTA right. Hairline rails
-// mark the container edges and fade out below the fold.
+// A full-bleed landscape band (the nav stays hidden until the hero has scrolled
+// away, so the band sits under open white space), then a two-column row on the
+// 1280px text column: headline left, short pitch + CTA right.
 
 function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }) {
   const reduce = useReducedMotion()
 
-  // Parallax, mapped over the stretch where the card is still on screen (~0–0.7):
-  //  • the landscape lags the page (drifts down in its frame) and pushes in
-  //    from the top edge, so the card reads as a window onto a far scene;
+  // Parallax, mapped over the stretch where the band is still on screen (~0–0.7):
+  //  • the landscape lags the page (drifts down in its frame) while pushing in,
+  //    scaled from its bottom edge so its top always covers the band — the
+  //    framing at rest is exactly the composed one;
   //  • the headline row moves slightly faster than the page, separating layers.
-  // The image box overhangs the card top by 8% — the most we can hide before
-  // the sun gets clipped — and the drift never exceeds that overhang.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] })
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 })
   const imgY     = useTransform(progress, [0, 0.7], reduce ? ["0%", "0%"] : ["0%", "7.4%"])
@@ -46,47 +44,42 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
   const textY    = useTransform(progress, [0, 0.7], reduce ? [0, 0] : [0, -32])
 
   return (
-    <section ref={ref} className="relative px-5 pb-24 pt-5 md:px-12 md:pb-32 md:pt-12">
-      {/* Frame rails */}
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 inset-x-12 hidden md:block">
-        <div className="mx-auto h-full max-w-[1280px] border-x border-gray-200/80 dark:border-white/[0.07]
-                        [mask-image:linear-gradient(to_bottom,black_75%,transparent)]" />
-      </div>
-
-      <div className="relative mx-auto max-w-[1280px]">
-        {/* Landscape card */}
+    <section ref={ref} className="relative pb-24 pt-16 md:pb-32 md:pt-20 lg:pb-[124px] lg:pt-[105px]">
+      {/* Landscape band */}
+      <motion.div
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.1, ease: EASE }}
+        className="relative isolate aspect-[4/3] overflow-hidden bg-primary/30 sm:aspect-[16/9] md:aspect-[2/1] lg:aspect-[1512/544]"
+      >
         <motion.div
-          initial={reduce ? false : { opacity: 0, scale: 0.975 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, ease: EASE }}
-          className="relative isolate aspect-[4/5] overflow-hidden rounded-lg bg-primary/30
-                     sm:aspect-[16/10] sm:rounded-xl lg:aspect-[2/1]"
+          style={{ y: imgY, scale: imgScale, transformOrigin: "50% 100%" }}
+          className="absolute inset-0 will-change-transform"
         >
           <motion.div
-            style={{ y: imgY, scale: imgScale, transformOrigin: "50% 0%" }}
-            className="absolute inset-x-0 -top-[8%] bottom-0 will-change-transform"
+            initial={reduce ? false : { scale: 1.08 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 1.8, ease: EASE }}
+            className="absolute inset-0"
           >
-            <motion.div
-              initial={reduce ? false : { scale: 1.08 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.8, ease: EASE }}
-              className="absolute inset-0"
-            >
-              <Image
-                src="/landing/hero-landscape.webp"
-                alt=""
-                fill
-                priority
-                sizes="(min-width: 1376px) 1280px, 100vw"
-                className="object-cover object-[50%_20%]"
-              />
-            </motion.div>
+            <Image
+              src="/landing/hero-landscape.webp"
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-[45%_50%] lg:object-[85%_50%]"
+            />
           </motion.div>
-          <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.08]" />
         </motion.div>
+      </motion.div>
 
-        {/* Headline + pitch */}
-        <motion.div style={{ y: textY }} className="mt-10 grid gap-7 sm:mt-14 lg:mt-16 lg:grid-cols-12 lg:gap-10">
+      {/* Headline + pitch */}
+      <div className="px-5 md:px-12">
+        <motion.div
+          style={{ y: textY }}
+          className="mx-auto mt-10 grid max-w-[1280px] gap-7 sm:mt-14 lg:mt-20 lg:grid-cols-12 lg:gap-10"
+        >
           <h1
             className="text-[clamp(2.25rem,10vw,3rem)] font-bold leading-[1.04] tracking-[-0.035em] text-gray-900
                        sm:text-[clamp(2.75rem,4.6vw,3.875rem)] lg:col-span-8 dark:text-white"
@@ -111,7 +104,7 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
             transition={{ duration: 0.8, ease: EASE, delay: 0.6 }}
             className="lg:col-span-4 lg:pt-2"
           >
-            <p className="max-w-[40ch] text-[15px] leading-relaxed text-gray-500 sm:text-base dark:text-gray-400">
+            <p className={`max-w-[40ch] ${BODY}`}>
               We&apos;re exploring how machines understand and reason over knowledge, and turning what we
               learn into tools like Ucelot.
             </p>
@@ -167,7 +160,7 @@ export default function LandingPage() {
       {/* ── Research ────────────────────────────────────────────────────────── */}
       <Research />
 
-      {/* ── Selected work (lotus panel) ─────────────────────────────────────── */}
+      {/* ── Selected work (river banner) ───────────────────────────────────── */}
       <SelectedWork />
 
       {/* ── How we work ─────────────────────────────────────────────────────── */}
@@ -175,9 +168,6 @@ export default function LandingPage() {
 
       {/* ── About ───────────────────────────────────────────────────────────── */}
       <About />
-
-      {/* ── Closing CTA ─────────────────────────────────────────────────────── */}
-      <ClosingCta />
 
       <SiteFooter />
     </div>

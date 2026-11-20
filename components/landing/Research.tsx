@@ -2,15 +2,15 @@
 
 import { motion } from "framer-motion"
 import { ArrowUpRightIcon } from "@heroicons/react/20/solid"
-import { CONTAINER, Eyebrow, SECTION, SectionTitle, rise } from "@/components/landing/primitives"
+import { BODY, CONTAINER, Eyebrow, SECTION, SectionTitle, rise } from "@/components/landing/primitives"
 
 // ─── Research ─────────────────────────────────────────────────────────────────
 // Pure typography, set as an editorial index rather than columns (so it never
-// echoes the numbered "How we work" columns below): three full-width rows
-// between hairlines, each a large one-line title (kept a step below the
-// section heading so the hierarchy reads right) with its description
-// beside it and a round arrow at the far end. Hovering a row nudges the title
-// and fills the arrow. On phones the rows stack title-over-line.
+// echoes the numbered "How we work" columns below): a hairline over the list,
+// then three open rows, each a large one-line title (kept a step below the
+// section heading) with its description beside it and a round arrow at the far
+// end. Hovering a row nudges the title and fills the arrow. On phones the rows
+// stack title-over-line.
 
 const AREAS = [
   { slug: "intelligence", title: "Machine Intelligence", line: "Working out what you mean, however you phrase it." },
@@ -39,21 +39,18 @@ export default function Research() {
 
         <ul className="border-t border-gray-200 dark:border-white/10">
           {AREAS.map((a) => (
-            <motion.li key={a.slug} variants={rise(24)} className="border-b border-gray-200 dark:border-white/10">
+            <motion.li key={a.slug} variants={rise(24)}>
               <a
                 href={`/docs/research/${a.slug}`}
-                className="group grid items-center gap-2.5 py-7 md:grid-cols-12 md:gap-10 md:py-8 lg:py-9"
+                className="group grid items-center gap-2.5 py-7 md:grid-cols-12 md:gap-10 md:py-8 lg:py-[36.5px]"
               >
-                {/* Stays a step below the section title (SectionTitle tops out at 3.25rem) */}
                 <h3
-                  className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-medium leading-[1.1] tracking-[-0.025em]
+                  className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.025em]
                              transition-transform duration-500 ease-out group-hover:translate-x-2 md:col-span-7"
                 >
                   {a.title}
                 </h3>
-                <p className="max-w-[34ch] text-[15px] leading-relaxed text-gray-500 dark:text-gray-400 sm:text-base md:col-span-4">
-                  {a.line}
-                </p>
+                <p className={`max-w-[34ch] md:col-span-4 ${BODY}`}>{a.line}</p>
                 <span
                   aria-hidden
                   className="hidden h-11 w-11 items-center justify-center justify-self-end rounded-full border border-gray-300
