@@ -45,7 +45,7 @@ export default function Research() {
                 className="group grid items-center gap-2.5 py-7 md:grid-cols-12 md:gap-10 md:py-8 lg:py-[36.5px]"
               >
                 <h3
-                  className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.025em]
+                  className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-medium leading-[1.1] tracking-[-0.025em]
                              transition-transform duration-500 ease-out group-hover:translate-x-2 md:col-span-7"
                 >
                   {a.title}

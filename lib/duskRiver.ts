@@ -5,9 +5,12 @@
 //  • createLighting(w, h)(progress) — the sun sliding down to the horizon as
 //    `progress` goes 0 → 1: warm haze, halo, disk clipped by the tree line,
 //    its trail on the water, and the cool night wash that follows.
-//  • createWind(w, h, pixels)(seconds, progress) — gusts bending the cypress
-//    and reeds, drifting clouds and wind-driven ripples on the water. Only the
-//    painted regions it touches get alpha, so the canvas can sit over the img.
+//  • createWind(w, h, pixels)(ambientSeconds, progress) — gusts bending the
+//    cypress and reeds, clouds drifting in long passes and wind-driven ripples
+//    on the water. Elapsed time gives the idle breeze; `progress` adds scene
+//    time on top (SCROLL_SPAN_SECONDS across the sunset), so scrolling scrubs
+//    the whole scene — forward, backward or in big jumps — consistently. Only
+//    the painted regions it touches get alpha, so it can sit over the img.
 //
 // Ported as-is from the approved desktop demo; tune numbers there first.
 
@@ -17,6 +20,10 @@ export const DUSK_RIVER_RATIO = 2100 / 749
 // run the wind every other frame.
 export const CANVAS_W = 860
 export const CANVAS_H = 307
+export const SCROLL_SPAN_SECONDS = 28
+
+// The sun's centre in normalised image coordinates at a given sunset progress.
+export const sunAt = (progress: number) => ({ x: 0.625 + 0.152 * progress, y: 0.235 + 0.192 * progress })
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 
@@ -51,7 +58,7 @@ function skyline(x: number) {
   return SKYLINE[SKYLINE.length - 1][1]
 }
 
-const sunXAt = (progress: number) => 0.625 + 0.152 * progress
+const sunXAt = (progress: number) => sunAt(progress).x
 
 export function createLighting(width: number, height: number) {
   const aspect = width / height
@@ -63,7 +70,7 @@ export function createLighting(width: number, height: number) {
     const time = clamp(progress)
     const dusk = smooth(0.05, 1, time)
     const sunX = sunXAt(time)
-    const sunY = 0.235 + 0.192 * time
+    const sunY = sunAt(time).y
     const haze = 1 - 0.8 * smooth(0.66, 1, time)
     const afterglow = 1 - 0.95 * smooth(0.67, 1, time)
     const night = 0.03 + 0.26 * dusk
@@ -117,6 +124,7 @@ type Column = {
   frontRoot: number
   far: number
   near: number
+  skyClearance: number
   delay: number
   tall: number
   crownBend: number
@@ -229,6 +237,8 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
       frontRoot: u < 0.5 ? trace(frontLeftRoots, u) : trace(frontRightRoots, u),
       far: trace(farEdge, u),
       near: trace(nearEdge, u),
+      // Cloud drift eases off over the cypress and the right-hand edge.
+      skyClearance: smooth(0.118, 0.4, u) * (1 - 0.76 * smooth(0.89, 1, u)),
       delay: 3.1 * u + 0.1 * Math.sin(u * 23),
       tall: 0.5 + 0.35 * Math.sin(u * 88) + 0.15 * Math.sin(u * 163),
       crownBend: 0,
@@ -262,7 +272,7 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
       const canopyClearance = front ? 1 : smooth(treeEdge - 0.002, treeEdge + 0.06, u)
       const reeds = reedWidth * canopyClearance * besideTreeBase * smooth(top - 0.015, top + 0.012, v) * (1 - smooth(root - 0.024, root, v))
       const stemHeight = clamp((root - v) / Math.max(0.025, root - top))
-      const cloud = smooth(treeEdge - 0.01, treeEdge + 0.029, u) * (1 - smooth(0.27, 0.342, v)) * band(u, 0.07, 1.024, 0.051)
+      const cloud = smooth(treeEdge - 0.01, treeEdge + 0.029, u) * (1 - smooth(0.292, 0.365, v)) * band(u, 0.07, 1.024, 0.051)
       const water = band(v, col.far, col.near, 0.036)
       let region = 0
       let strength = 0
@@ -280,7 +290,11 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
     }
   }
 
-  return (seconds: number, progress = 0) => {
+  return (ambientSeconds: number, progress = 0) => {
+    const seconds = ambientSeconds + SCROLL_SPAN_SECONDS * clamp(progress)
+    const cloudPeriod = 100
+    const cloudAge = ((seconds % cloudPeriod) + cloudPeriod) % cloudPeriod
+    const nextCloud = smooth(82, cloudPeriod, cloudAge)
     const sunX = sunXAt(progress)
     const sunlight = 1 - smooth(0.64, 0.96, progress)
     for (const col of columns) {
@@ -291,7 +305,9 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
     }
     for (let y = 0; y < height; y += 1) {
       const v = y / height
-      const cloudX = 7.4 * Math.sin(seconds * 0.13 + v * 0.5)
+      // Two advected samples overlap at the end of each long cloud pass.
+      const cloudSpeed = 1.88 - 0.68 * v
+      const cloudX = cloudAge * cloudSpeed
       const depth = clamp((v - 0.452) / 0.55)
       // Perspective compresses wavelength and displacement toward the opposite bank.
       const surface = Math.log1p(depth * 5.4)
@@ -332,8 +348,8 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
             break
           }
           case 3:
-            dx = cloudX
-            dy = 0.08 * cloudX
+            dx = cloudX * col.skyClearance
+            dy = 0.048 * dx
             break
           case 4: {
             const swell = aSin * col.aCos + aCos * col.aSin
@@ -364,12 +380,32 @@ export function createWind(width: number, height: number, image: Uint8ClampedArr
         const fy = sy - iy
         const top = (iy * width + ix) * 4
         const bottom = top + width * 4
+        let nextTop = 0
+        let nextFx = 0
+        let nextFy = 0
+        const cloudBlend = regions[index] === 3 ? nextCloud : 0
+        if (cloudBlend > 0) {
+          const nextDx = (cloudAge - cloudPeriod) * (1.88 - 0.68 * v) * col.skyClearance
+          const nextX = Math.max(0, Math.min(width - 1.001, x - nextDx * distance))
+          const nextY = Math.max(0, Math.min(height - 1.001, y - 0.048 * nextDx * distance))
+          nextTop = (Math.floor(nextY) * width + Math.floor(nextX)) * 4
+          nextFx = nextX - Math.floor(nextX)
+          nextFy = nextY - Math.floor(nextY)
+        }
         for (let channel = 0; channel < 3; channel += 1) {
           const row1 = pigment[top + channel] * (1 - fx) + pigment[top + 4 + channel] * fx
           const row2 = pigment[bottom + channel] * (1 - fx) + pigment[bottom + 4 + channel] * fx
           const grain = image[offset + channel] - pigment[offset + channel]
           const tint = channel === 0 ? 1 : channel === 1 ? 0.8 : 0.55
-          result[offset + channel] = grain + row1 * (1 - fy) + row2 * fy + glint * tint
+          let paint = row1 * (1 - fy) + row2 * fy
+          if (cloudBlend > 0) {
+            const i = nextTop + channel
+            const j = i + width * 4
+            const topColor = pigment[i] + (pigment[i + 4] - pigment[i]) * nextFx
+            const bottomColor = pigment[j] + (pigment[j + 4] - pigment[j]) * nextFx
+            paint += (topColor + (bottomColor - topColor) * nextFy - paint) * cloudBlend
+          }
+          result[offset + channel] = grain + paint + glint * tint
         }
         result[offset + 3] = strength * 255
       }

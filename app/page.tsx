@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useRef, type RefObject } from "react"
 import Image from "next/image"
 import {
   motion,
@@ -25,9 +25,9 @@ const EASE = [0.22, 1, 0.36, 1] as const
 const HEADLINE = ["Research in intelligence.", "Built into real products."]
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
-// A full-bleed landscape band (the nav stays hidden until the hero has scrolled
-// away, so the band sits under open white space), then a two-column row on the
-// 1280px text column: headline left, short pitch + CTA right.
+// A full-bleed landscape band under the open space where the text nav sits,
+// then a two-column row on the 1280px text column: headline left, short pitch
+// + CTA right.
 
 function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }) {
   const reduce = useReducedMotion()
@@ -44,13 +44,13 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
   const textY    = useTransform(progress, [0, 0.7], reduce ? [0, 0] : [0, -32])
 
   return (
-    <section ref={ref} className="relative pb-24 pt-16 md:pb-32 md:pt-20 lg:pb-[124px] lg:pt-[105px]">
+    <section ref={ref} className="relative pb-24 pt-20 md:pb-32 md:pt-20 lg:pb-[124px] lg:pt-[90px]">
       {/* Landscape band */}
       <motion.div
         initial={reduce ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1.1, ease: EASE }}
-        className="relative isolate aspect-[4/3] overflow-hidden bg-primary/30 sm:aspect-[16/9] md:aspect-[2/1] lg:aspect-[1512/544]"
+        className="relative isolate aspect-[5/3] overflow-hidden bg-primary/30 sm:aspect-[16/9] md:aspect-[2/1] lg:aspect-[1512/544]"
       >
         <motion.div
           style={{ y: imgY, scale: imgScale, transformOrigin: "50% 100%" }}
@@ -78,10 +78,10 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
       <div className="px-5 md:px-12">
         <motion.div
           style={{ y: textY }}
-          className="mx-auto mt-10 grid max-w-[1280px] gap-7 sm:mt-14 lg:mt-20 lg:grid-cols-12 lg:gap-10"
+          className="mx-auto mt-14 grid max-w-[1280px] gap-7 sm:mt-14 lg:mt-20 lg:grid-cols-12 lg:gap-10"
         >
           <h1
-            className="text-[clamp(2.25rem,10vw,3rem)] font-bold leading-[1.04] tracking-[-0.035em] text-gray-900
+            className="text-[clamp(2.25rem,10vw,2.6rem)] font-[500] leading-[1.04] tracking-[-0.035em] text-gray-900
                        sm:text-[clamp(2.75rem,4.6vw,3.875rem)] lg:col-span-8 dark:text-white"
           >
             {HEADLINE.map((line, i) => (
@@ -128,32 +128,18 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-// True once the element has scrolled fully above the top `offset` px of the
-// viewport — i.e. the reader has passed it. Below it (not reached yet) is false.
-function useScrolledPast(ref: RefObject<HTMLElement | null>, offset = 80) {
-  const [past, setPast] = useState(false)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const io = new IntersectionObserver(
-      ([entry]) => setPast(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      { rootMargin: `-${offset}px 0px 0px 0px` },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [ref, offset])
-  return past
-}
-
 export default function LandingPage() {
   const { dark, toggle: toggleTheme } = useTheme()
   const heroRef = useRef<HTMLElement>(null)
-  const pastHero = useScrolledPast(heroRef)
 
   return (
-    <div className="bg-white dark:bg-[#0d0d0f] text-gray-900 dark:text-white transition-colors">
-      {/* The hero has no nav — it slides in once the hero has scrolled away */}
-      <Navbar dark={dark} onToggle={toggleTheme} hidden={!pastHero} />
+    // The landing page is set in Arial; the rest of the site keeps Nunito (app/layout.tsx).
+    <div
+      className="bg-white dark:bg-[#0d0d0f] text-gray-900 dark:text-white transition-colors"
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
+    >
+      {/* Text nav — sits in the open space above the hero band */}
+      <Navbar dark={dark} onToggle={toggleTheme} />
 
       <Hero sectionRef={heroRef} />
 

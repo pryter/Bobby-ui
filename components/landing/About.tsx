@@ -1,14 +1,15 @@
 "use client"
 
-import Image from "next/image"
 import { motion } from "framer-motion"
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
+import Folio from "@/components/landing/Folio"
 import { BODY, Eyebrow, SectionTitle, rise } from "@/components/landing/primitives"
 
 // ─── About ────────────────────────────────────────────────────────────────────
 // A still life bleeding off the left edge of the window (about 53% of its
 // width), copy to its right, hung 64px below the painting's top edge. On
 // phones and tablets the painting runs full width with the copy underneath.
+// The painting is the animated folio: its page turns when you reach it.
 
 export default function About() {
   return (
@@ -20,14 +21,8 @@ export default function About() {
         viewport={{ once: true, margin: "-15% 0px -15% 0px" }}
         transition={{ staggerChildren: 0.1 }}
       >
-        <motion.div variants={rise(32)} className="relative aspect-[1586/992] overflow-hidden bg-[#8a5a32]">
-          <Image
-            src="/landing/about-study.webp"
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 53vw, 100vw"
-            className="object-cover"
-          />
+        <motion.div variants={rise(32)}>
+          <Folio />
         </motion.div>
 
         <motion.div variants={rise(32)} className="px-5 md:px-12 lg:pl-16 lg:pt-16 xl:pl-36">

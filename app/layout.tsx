@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import "./globals.css"
 import {Nunito} from "next/font/google"
+import {Arimo} from "next/font/google"
 
 export const metadata: Metadata = {
   title: "Bobby",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 
 
 const nunito = Nunito({ subsets: ['latin'] })
+const arial = Arimo({ subsets: ['latin'] })
 
 export default function RootLayout({
   children,
@@ -26,7 +28,7 @@ export default function RootLayout({
             Must stay in sync with lib/useTheme.ts.                              */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var s=localStorage.getItem('bobby-theme');var d=s?s==='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;if(d)document.documentElement.classList.add('dark');var m=document.createElement('meta');m.name='theme-color';m.content=d?'#0d0d0f':'#ffffff';document.head.appendChild(m);}catch(e){}}())` }} />
       </head>
-      <body className={nunito.className}>{children}</body>
+      <body className={`${nunito.className} ${arial.className}`}>{children}</body>
     </html>
   )
 }

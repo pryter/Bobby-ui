@@ -42,5 +42,5 @@ export function SectionTitle({
   size?: keyof typeof TITLE_SIZE
   className?: string
 }) {
-  return <h2 className={`font-bold ${TITLE_SIZE[size]} ${className}`}>{children}</h2>
+  return <h2 className={`font-medium ${TITLE_SIZE[size]} ${className}`}>{children}</h2>
 }
