@@ -22,7 +22,7 @@ import { UCELOT_URL } from "@/lib/products"
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
-const HEADLINE = ["Research in intelligence.", "Built into real products."]
+const HEADLINE = ["Research in intelligence.", "Accountable by design."]
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 // A full-bleed landscape band under the open space where the text nav sits,
@@ -105,7 +105,7 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
             className="lg:col-span-4 lg:pt-2"
           >
             <p className={`max-w-[40ch] ${BODY}`}>
-              We&apos;re exploring how machines understand and reason over knowledge, and turning what we
+              We study how AI can stay accountable, transparent and in people&apos;s hands, and build what we
               learn into tools like Ucelot.
             </p>
             <a
@@ -146,7 +146,7 @@ export default function LandingPage() {
       {/* ── Research ────────────────────────────────────────────────────────── */}
       <Research />
 
-      {/* ── Selected work (river banner) ───────────────────────────────────── */}
+      {/* ── Selected work: the river, technology that gives back ──────────── */}
       <SelectedWork />
 
       {/* ── How we work ─────────────────────────────────────────────────────── */}

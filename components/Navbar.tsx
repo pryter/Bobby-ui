@@ -21,7 +21,7 @@ import { UCELOT_URL } from "@/lib/products"
 
 export const NAV_LINKS: { label: string; href: string }[] = [
   { label: "Research", href: "/#research" },
-  { label: "Products", href: "/#products" },
+  { label: "Products", href: "/products" },
   { label: "Docs", href: "/docs" },
   { label: "FAQ", href: "/docs/faq" },
 ]

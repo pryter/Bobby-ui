@@ -393,7 +393,7 @@ export default function SelectedWork() {
   const glowShape = "absolute left-0 top-0 opacity-0 will-change-[transform,opacity]"
 
   return (
-    // id="products": the nav, footer and /products redirect all point here.
+    // id="products": kept so old /#products links still land on this section.
     <section ref={sectionRef} id="products" className="scroll-mt-24 pb-40 lg:pb-[200px]">
       <div ref={trackRef}>
         <div ref={stageRef} className="sticky top-0">
@@ -443,18 +443,17 @@ export default function SelectedWork() {
             <div className="mx-auto mt-10 grid max-w-[1280px] gap-7 lg:mt-[68px] lg:grid-cols-12 lg:gap-10">
               {/* Invisible twin that reserves the headline's open-state box */}
               <div ref={slotRef} aria-hidden className={`invisible font-medium lg:col-span-8 ${TITLE_SIZE.lg}`}>
-                Turning research into
+                Technology that gives
                 <br />
-                real-world tools.
+                back to the world.
               </div>
               <div ref={asideRef} className="invisible lg:col-span-4 lg:pt-2">
                 <p className={`max-w-[40ch] ${BODY}`}>
-                  What holds up in the lab becomes something you can use. Our products put that research to work
-                  on your own code and documents.
+                  Good technology should give more than it takes. We favour lean systems that use only the compute
+                  they need, and we share what we learn so others can build on it.
                 </p>
-                {/* The product pages each list the others; Ucelot (the flagship) is the way in. */}
                 <Link
-                  href="/products/ucelot"
+                  href="/products"
                   className="group mt-6 inline-flex items-center gap-1.5 rounded-full bg-gray-900 py-2.5 pl-5 pr-4 text-sm font-semibold
                              text-white shadow-lg shadow-black/10 transition-transform hover:scale-[1.03] active:scale-95
                              dark:bg-white dark:text-gray-900 dark:shadow-none"
@@ -472,9 +471,9 @@ export default function SelectedWork() {
             className="pointer-events-none absolute left-0 top-0 origin-top-left whitespace-nowrap font-medium text-white
                        will-change-transform [--title-fg:#111827] dark:[--title-fg:#ffffff]"
           >
-            Turning research into
+            Technology that gives
             <br />
-            real-world tools.
+            back to the world.
           </h2>
         </div>
       </div>

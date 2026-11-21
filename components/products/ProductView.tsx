@@ -59,7 +59,7 @@ export default function ProductView({ slug }: { slug: string }) {
         <div className="mx-auto max-w-6xl">
           <motion.div {...fadeUp(0)}>
             <Link
-              href="/#products"
+              href="/products"
               className="inline-flex items-center gap-1 text-sm font-medium text-gray-500 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
             >
               <ArrowLeftIcon className="h-4 w-4" aria-hidden /> All products

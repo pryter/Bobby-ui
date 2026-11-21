@@ -32,7 +32,7 @@ export default function SiteFooter() {
                      sm:gap-x-5 sm:gap-y-2 sm:text-xs"
         >
           <a href="/#research" className={FOOTER_LINK}>Research</a>
-          <a href="/#products" className={FOOTER_LINK}>Products</a>
+          <a href="/products" className={FOOTER_LINK}>Products</a>
           <a href="/docs" className={FOOTER_LINK}>Docs</a>
           <a href={UCELOT_URL} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>Ucelot</a>
         </nav>

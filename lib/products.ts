@@ -25,6 +25,7 @@ export type Product = {
   shortName: string
   status: ProductStatus
   accent: string // matches the hero tile palette
+  category: string // what kind of product it is, in two or three words — /products list
   tagline: string // one line — cards, metadata
   summary: string // a short paragraph — expanded card, product page hero
   features: {
@@ -48,6 +49,7 @@ export const PRODUCTS: Product[] = [
     shortName: "Ucelot",
     status: "Live",
     accent: "#1db954",
+    category: "Knowledge workspace",
     tagline: "Understands your codebase and documents, and answers with sources.",
     summary:
       "Ucelot reads your repositories and documents. Questions, issues and reviews come back with the files, lines and pages that matter.",
@@ -77,6 +79,7 @@ export const PRODUCTS: Product[] = [
     shortName: "Component Zoo",
     status: "Live",
     accent: "#7c3aed",
+    category: "Component canvas",
     tagline: "A live canvas for your React components.",
     summary:
       "Your real components run as live nodes on a freeform canvas. Plug data into their props and see each state straight away, without clicking through the app or starting a backend.",
@@ -107,6 +110,7 @@ export const PRODUCTS: Product[] = [
     shortName: "Conversation Engine",
     status: "Beta",
     accent: "#2563eb",
+    category: "Conversational AI",
     tagline: "Real-time conversation that replies quickly and keeps track of context.",
     summary:
       "A conversation engine that keeps up with people. It replies quickly, remembers what was said, and is easy to talk to.",
@@ -122,6 +126,7 @@ export const PRODUCTS: Product[] = [
     shortName: "Bobby CI",
     status: "Archived",
     accent: "#f5a623",
+    category: "Build pipelines",
     tagline: "Self-hosted build pipelines. One command, no YAML.",
     summary:
       "Turn any machine into a build runner with a single command — no ports, no proxies. Compose pipelines on a visual canvas and keep every build on your own infrastructure.",
