@@ -7,6 +7,7 @@ import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { BODY, TITLE_SIZE } from "@/components/landing/primitives"
 import { CANVAS_H, CANVAS_W, DUSK_RIVER_RATIO, DUSK_RIVER_SRC, smooth, sunAt } from "@/lib/duskRiver"
 import { createDuskEngine, readPixels, type EngineState } from "@/lib/duskRiverEngine"
+import { RIVER_BLUR } from "@/lib/blurPlaceholders"
 
 // ─── Selected work ────────────────────────────────────────────────────────────
 // The river panorama as a pinned scroll scene, in two acts:
@@ -14,10 +15,11 @@ import { createDuskEngine, readPixels, type EngineState } from "@/lib/duskRiverE
 //  1. Open — it starts as the cropped banner (the line in white over the sky).
 //     Once the stage pins, the crop opens like a window to the full painting,
 //     the headline slides out of the picture to its place below it (turning
-//     dark and growing to section-head size), the pitch + CTA fade in beside
-//     it, and the wind starts moving the trees, reeds and water.
-//  2. Dusk — further scroll walks the sun down to the horizon and scrubs the
-//     scene's own time with it (wind, clouds, water advance as you scroll).
+//     dark and growing to section-head size) and the pitch + CTA fade in
+//     beside it. Only the window and the headline move in this act.
+//  2. Dusk — once it's fully open the sun and its light fade in and the wind
+//     starts moving the trees, reeds and water; further scroll walks the sun
+//     down to the horizon and scrubs the scene's own time with it.
 //
 // The light doesn't stop at the frame: glow layers track the sun in page space
 // and spill past the painting's edges — warm haze rising off the top edge, a
@@ -158,13 +160,14 @@ export default function SelectedWork() {
   const asideRef = useRef<HTMLDivElement>(null)
   const aboveRef = useRef<HTMLDivElement>(null)
   const belowRef = useRef<HTMLDivElement>(null)
+  const glowRef = useRef<HTMLDivElement>(null)
   const apply = useRef<() => void>(() => {})
 
   useLayoutEffect(() => {
     const section = sectionRef.current!, track = trackRef.current!, stage = stageRef.current!
     const frame = frameRef.current!, art = artRef.current!, title = titleRef.current!
     const slot = slotRef.current!, aside = asideRef.current!
-    const above = aboveRef.current!, below = belowRef.current!
+    const above = aboveRef.current!, below = belowRef.current!, glow = glowRef.current!
     const [haloGold, haloEmber, washTop] = Array.from(above.children) as HTMLElement[]
     const [bounceGold, bounceEmber, washBottom] = Array.from(below.children) as HTMLElement[]
     const lightCanvas = lightRef.current!
@@ -279,19 +282,24 @@ export default function SelectedWork() {
       aside.style.transform = `translate3d(0, ${16 * (1 - reveal)}px, 0)`
       aside.style.visibility = reveal > 0.01 ? "visible" : "hidden"
 
-      // The sun fades in with the open painting, then follows the scroll.
-      lightCanvas.style.opacity = String(smooth(0.3, 1, open))
-      const run = inView && open > 0.02 && !reduced.matches && !document.hidden
-      if (Math.abs(sun - sent.sun) >= 0.0005 || Math.abs(open - sent.open) >= 0.002 || run !== sent.run) {
-        sent = { sun, open, run }
+      // Nothing but the window and the headline moves while it opens: the sun,
+      // its light past the frame and the wind all wait until it's fully open,
+      // then fade in (CSS transition) and follow the scroll.
+      const opened = open > 0.995
+      lightCanvas.style.opacity = opened ? "1" : "0"
+      glow.style.opacity = opened ? "1" : "0"
+      const run = inView && opened && !reduced.matches && !document.hidden
+      const state = { sun, open: opened ? 1 : 0, run }
+      if (Math.abs(state.sun - sent.sun) >= 0.0005 || state.open !== sent.open || run !== sent.run) {
+        sent = state
         engine.setState(sent)
       }
-      bleedLight(g, open, sun)
+      if (opened) bleedLight(g, sun)
     }
 
     // ── Light past the frame (transform + opacity only) ────────────────────
-    function bleedLight(g: Geometry, open: number, sun: number) {
-      const on = smooth(0.45, 1, open)
+    function bleedLight(g: Geometry, sun: number) {
+      const on = 1 // the glow layer itself fades in once the frame is open
       const dark = document.documentElement.classList.contains("dark")
       const { x, y } = sunAt(sun)
       const sunX = g.artLeft + x * g.artW
@@ -410,16 +418,28 @@ export default function SelectedWork() {
                 unoptimized
                 loading="eager"
                 fetchPriority="low"
+                placeholder="blur"
+                blurDataURL={RIVER_BLUR}
                 decoding="async"
                 className="object-cover"
               />
               <canvas ref={windRef} width={CANVAS_W} height={CANVAS_H} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
-              <canvas ref={lightRef} width={CANVAS_W} height={CANVAS_H} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
+              <canvas
+                ref={lightRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                aria-hidden
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-0 transition-opacity duration-700 ease-out"
+              />
             </div>
           </div>
 
           {/* Light past the frame — fixed gradients that only move and fade, behind the copy */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-0">
+          <div
+            ref={glowRef}
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-0 opacity-0 transition-opacity duration-700 ease-out"
+          >
             <div ref={aboveRef} className="absolute inset-x-0 overflow-hidden">
               <div className={glowShape} style={{ background: haloGradient(SUN_GOLD) }} />
               <div className={glowShape} style={{ background: haloGradient(SUN_EMBER) }} />

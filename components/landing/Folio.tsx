@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import Image from "next/image"
 import { FOLIO_H, FOLIO_SRC, FOLIO_W, OLIVE_H, OLIVE_W, TURN_MS, createFolio } from "@/lib/folio"
+import { FOLIO_BLUR } from "@/lib/blurPlaceholders"
 
 // ─── Folio ────────────────────────────────────────────────────────────────────
 // The About still life, alive: the right leaf of the open book turns over the
@@ -190,6 +191,8 @@ export default function Folio({ className = "" }: { className?: string }) {
         unoptimized
         loading="eager"
         fetchPriority="low"
+        placeholder="blur"
+        blurDataURL={FOLIO_BLUR}
         decoding="async"
         className="object-cover"
       />

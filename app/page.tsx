@@ -18,6 +18,7 @@ import SelectedWork from "@/components/landing/SelectedWork"
 import Process from "@/components/landing/Process"
 import About from "@/components/landing/About"
 import { BODY } from "@/components/landing/primitives"
+import { HERO_BLUR } from "@/lib/blurPlaceholders"
 import { UCELOT_URL } from "@/lib/products"
 
 const EASE = [0.22, 1, 0.36, 1] as const
@@ -67,6 +68,8 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
               alt=""
               fill
               priority
+              placeholder="blur"
+              blurDataURL={HERO_BLUR}
               sizes="100vw"
               className="object-cover object-[45%_50%] lg:object-[85%_50%]"
             />
