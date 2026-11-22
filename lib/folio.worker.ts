@@ -1,7 +1,8 @@
 // Web Worker that owns the folio canvases: the texture/leaf preparation and
 // every page-turn frame happen here, never on the main thread.
 //
-// In:  { type: "init", page, olive, src }  transferred OffscreenCanvases + image URL
+// In:  { type: "init", page, olive }      transferred OffscreenCanvases
+//      { type: "source", src }             the painting has loaded; build the folio from it
 //      { type: "resize", width }           device-px width of the painting
 //      { type: "turn", target?, instant? } turn the leaf (toggle if no target)
 //      { type: "breeze", on }              run / pause the olive sprig
@@ -10,7 +11,8 @@
 import { createFolio } from "./folio"
 
 type Message =
-  | { type: "init"; page: OffscreenCanvas; olive: OffscreenCanvas; src: string }
+  | { type: "init"; page: OffscreenCanvas; olive: OffscreenCanvas }
+  | { type: "source"; src: string }
   | { type: "resize"; width: number }
   | { type: "turn"; target?: number; instant?: boolean }
   | { type: "breeze"; on: boolean }
@@ -26,6 +28,8 @@ const schedule = (tick: (now: number) => void) =>
     : setTimeout(() => tick(performance.now()), 16)
 
 let folio: ReturnType<typeof createFolio> | null = null
+let canvases: { page: OffscreenCanvas; olive: OffscreenCanvas } | null = null
+let building = false
 // Latest requests that arrive while the folio is still being prepared.
 let width = 0
 let breeze = false
@@ -33,11 +37,16 @@ let pendingTurn: { target?: number; instant?: boolean } | null = null
 
 scope.onmessage = async ({ data }) => {
   switch (data.type) {
-    case "init": {
+    case "init":
+      canvases = { page: data.page, olive: data.olive }
+      break
+    case "source": {
+      if (!canvases || folio || building) break
+      building = true
       try {
         // Same URL as the <img>, so this comes from the HTTP cache.
         const bitmap = await createImageBitmap(await (await fetch(data.src)).blob())
-        folio = createFolio(bitmap, data.page, data.olive, schedule, (position) =>
+        folio = createFolio(bitmap, canvases.page, canvases.olive, schedule, (position) =>
           scope.postMessage({ type: "turned", position }),
         )
         bitmap.close()
@@ -47,6 +56,8 @@ scope.onmessage = async ({ data }) => {
         scope.postMessage({ type: "ready" })
       } catch {
         // Without the image the painting simply stays still.
+      } finally {
+        building = false
       }
       break
     }

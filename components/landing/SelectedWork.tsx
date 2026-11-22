@@ -1,13 +1,14 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowRightIcon } from "@heroicons/react/20/solid"
 import { BODY, TITLE_SIZE } from "@/components/landing/primitives"
 import { CANVAS_H, CANVAS_W, DUSK_RIVER_RATIO, DUSK_RIVER_SRC, smooth, sunAt } from "@/lib/duskRiver"
 import { createDuskEngine, readPixels, type EngineState } from "@/lib/duskRiverEngine"
 import { RIVER_BLUR } from "@/lib/blurPlaceholders"
+import { useHeroStage } from "@/lib/heroGate"
+import ProgressiveImage from "@/components/landing/ProgressiveImage"
 
 // ─── Selected work ────────────────────────────────────────────────────────────
 // The river panorama as a pinned scroll scene, in two acts:
@@ -162,6 +163,12 @@ export default function SelectedWork() {
   const belowRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
   const apply = useRef<() => void>(() => {})
+  // Loads after the hero (lib/heroGate): blur → preview → full painting. The
+  // renderers start from the preview and are handed the full painting later.
+  const loadPreview = useHeroStage("preview")
+  const loadFull = useHeroStage("full")
+  const painting = useRef<HTMLImageElement | null>(null)
+  const onPainting = useRef<(img: HTMLImageElement) => void>(() => {})
 
   useLayoutEffect(() => {
     const section = sectionRef.current!, track = trackRef.current!, stage = stageRef.current!
@@ -175,11 +182,8 @@ export default function SelectedWork() {
 
     // ── Renderers (worker) ─────────────────────────────────────────────────
     const engine = claimEngine(lightCanvas, windRef.current!)
-    const img = art.querySelector("img")
-    if (img) {
-      if (img.complete && img.naturalWidth) engine.setSource(img)
-      else img.addEventListener("load", () => engine.setSource(img), { once: true })
-    }
+    onPainting.current = (img) => engine.setSource(img)
+    if (painting.current) engine.setSource(painting.current)
     let inView = false
     let sent = { sun: -1, open: -1, run: false }
 
@@ -386,6 +390,7 @@ export default function SelectedWork() {
       resize.disconnect()
       visibility.disconnect()
       cancelAnimationFrame(animating)
+      onPainting.current = () => {}
       engine.setState({ sun: shown, open: 0, run: false })
       releaseEngine(lightCanvas)
     }
@@ -408,20 +413,23 @@ export default function SelectedWork() {
           {/* Painting — fixed in place; a clip-path opens it from the band */}
           <div ref={frameRef} className="relative overflow-hidden bg-[#303834] [clip-path:inset(0)]">
             <div ref={artRef} className="absolute top-0">
-              {/* Served as-is (already a sized webp) so the worker's pixel read
-                  reuses this exact download; fetched early at low priority so
-                  it's decoded long before the reader gets here. */}
-              <Image
+              {/* Sized per device and loaded on approach (the hero gets the
+                  bandwidth first); the worker reads the same file from the cache. */}
+              <ProgressiveImage
+                preview="/landing/dusk-river-preview"
                 src={DUSK_RIVER_SRC}
-                alt=""
-                fill
-                unoptimized
-                loading="eager"
-                fetchPriority="low"
-                placeholder="blur"
-                blurDataURL={RIVER_BLUR}
-                decoding="async"
-                className="object-cover"
+                sizes="(min-width: 1180px) 100vw, 230vw"
+                blur={RIVER_BLUR}
+                loadPreview={loadPreview}
+                loadFull={loadFull}
+                onPreview={(img) => {
+                  painting.current = img
+                  onPainting.current(img)
+                }}
+                onFull={(img) => {
+                  painting.current = img
+                  onPainting.current(img)
+                }}
               />
               <canvas ref={windRef} width={CANVAS_W} height={CANVAS_H} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
               <canvas

@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef, type RefObject } from "react"
-import Image from "next/image"
 import {
   motion,
   useReducedMotion,
@@ -19,16 +18,18 @@ import Process from "@/components/landing/Process"
 import About from "@/components/landing/About"
 import { BODY } from "@/components/landing/primitives"
 import { HERO_BLUR } from "@/lib/blurPlaceholders"
+import { markHero } from "@/lib/heroGate"
+import ProgressiveImage from "@/components/landing/ProgressiveImage"
 import { UCELOT_URL } from "@/lib/products"
-
-const EASE = [0.22, 1, 0.36, 1] as const
 
 const HEADLINE = ["Research in intelligence.", "Accountable by design."]
 
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 // A full-bleed landscape band under the open space where the text nav sits,
 // then a two-column row on the 1280px text column: headline left, short pitch
-// + CTA right.
+// + CTA right. The intro (band fade, painting settle, headline rise, pitch
+// fade-up) is plain CSS in globals.css so it plays at first paint, before the
+// scripts arrive; only the scroll parallax below needs JS.
 
 function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }) {
   const reduce = useReducedMotion()
@@ -47,35 +48,29 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
   return (
     <section ref={ref} className="relative pb-24 pt-20 md:pb-32 md:pt-20 lg:pb-[124px] lg:pt-[90px]">
       {/* Landscape band */}
-      <motion.div
-        initial={reduce ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.1, ease: EASE }}
-        className="relative isolate aspect-[5/3] overflow-hidden bg-primary/30 sm:aspect-[16/9] md:aspect-[2/1] lg:aspect-[1512/544]"
+      <div
+        className="hero-fade relative isolate aspect-[5/3] overflow-hidden bg-primary/30 sm:aspect-[16/9] md:aspect-[2/1] lg:aspect-[1512/544]"
       >
         <motion.div
           style={{ y: imgY, scale: imgScale, transformOrigin: "50% 100%" }}
           className="absolute inset-0 will-change-transform"
         >
-          <motion.div
-            initial={reduce ? false : { scale: 1.08 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 1.8, ease: EASE }}
-            className="absolute inset-0"
-          >
-            <Image
+          <div className="hero-settle absolute inset-0">
+            {/* Blur → 16 KB preview → full painting; the paintings further down
+                wait for each step (lib/heroGate). */}
+            <ProgressiveImage
+              preview="/landing/hero-landscape-preview"
               src="/landing/hero-landscape.webp"
-              alt=""
-              fill
-              priority
-              placeholder="blur"
-              blurDataURL={HERO_BLUR}
               sizes="100vw"
+              blur={HERO_BLUR}
+              priority
               className="object-cover object-[45%_50%] lg:object-[85%_50%]"
+              onPreview={() => markHero("preview")}
+              onFull={() => markHero("full")}
             />
-          </motion.div>
+          </div>
         </motion.div>
-      </motion.div>
+      </div>
 
       {/* Headline + pitch */}
       <div className="px-5 md:px-12">
@@ -89,24 +84,14 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
           >
             {HEADLINE.map((line, i) => (
               <span key={line} className="-mb-[0.14em] block overflow-hidden pb-[0.14em]">
-                <motion.span
-                  className="block"
-                  initial={reduce ? false : { y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.9, ease: EASE, delay: 0.35 + i * 0.1 }}
-                >
+                <span className="hero-rise block" style={{ animationDelay: `${0.35 + i * 0.1}s` }}>
                   {line}
-                </motion.span>
+                </span>
               </span>
             ))}
           </h1>
 
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: EASE, delay: 0.6 }}
-            className="lg:col-span-4 lg:pt-2"
-          >
+          <div className="hero-up lg:col-span-4 lg:pt-2">
             <p className={`max-w-[40ch] ${BODY}`}>
               We study how AI can stay accountable, transparent and in people&apos;s hands, and build what we
               learn into tools like Ucelot.
@@ -122,7 +107,7 @@ function Hero({ sectionRef: ref }: { sectionRef: RefObject<HTMLElement | null> }
               Try Ucelot
               <ArrowUpRightIcon className="h-4 w-4 opacity-70" aria-hidden />
             </a>
-          </motion.div>
+          </div>
         </motion.div>
       </div>
     </section>

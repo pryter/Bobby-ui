@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import Image from "next/image"
 import { FOLIO_H, FOLIO_SRC, FOLIO_W, OLIVE_H, OLIVE_W, TURN_MS, createFolio } from "@/lib/folio"
 import { FOLIO_BLUR } from "@/lib/blurPlaceholders"
+import { useHeroStage } from "@/lib/heroGate"
+import ProgressiveImage from "@/components/landing/ProgressiveImage"
 
 // ─── Folio ────────────────────────────────────────────────────────────────────
 // The About still life, alive: the right leaf of the open book turns over the
@@ -12,9 +13,9 @@ import { FOLIO_BLUR } from "@/lib/blurPlaceholders"
 //  • The page turns by itself the first time the painting is well in view;
 //    after that, hovering (mouse) or tapping turns it back and forth.
 //  • All pixel work runs in a Web Worker on transferred OffscreenCanvases
-//    (main-thread fallback). The painting itself is a plain <img>, fetched early
-//    at low priority and served as-is so the worker reuses the same download;
-//    until the worker is ready it's simply the still painting.
+//    (main-thread fallback). The painting itself is a responsive <img> that
+//    loads as you approach it, showing an inline blur until then; the worker
+//    reads whichever size the browser picked, from the cache.
 //  • The sprig only moves while the painting is on screen.
 //  • Reduced motion: no auto-turn and no sprig; a tap swaps pages instantly.
 
@@ -22,6 +23,7 @@ const AUTO_TURN_VISIBLE = 0.6 // share of the painting in view before it turns i
 const AUTO_TURN_DELAY = 350 // let the section's fade-up settle first
 
 type Engine = {
+  setSource(img: HTMLImageElement): void
   resize(width: number): void
   turn(target?: number, instant?: boolean): void
   breeze(on: boolean): void
@@ -33,21 +35,20 @@ type Engine = {
 // re-claims it right after cleanup.
 const engines = new WeakMap<HTMLCanvasElement, { engine: Engine; release?: ReturnType<typeof setTimeout> }>()
 
-function startWorker(page: HTMLCanvasElement, olive: HTMLCanvasElement, img: HTMLImageElement, onTurned: (p: number) => void): Engine | null {
+function startWorker(page: HTMLCanvasElement, olive: HTMLCanvasElement, onTurned: (p: number) => void): Engine | null {
   if (typeof Worker === "undefined" || !("transferControlToOffscreen" in page)) return null
   let worker: Worker
   try {
     worker = new Worker(new URL("../../lib/folio.worker.ts", import.meta.url), { type: "module" })
     const pageOff = page.transferControlToOffscreen()
     const oliveOff = olive.transferControlToOffscreen()
-    const init = () => worker.postMessage({ type: "init", page: pageOff, olive: oliveOff, src: img.currentSrc || img.src }, [pageOff, oliveOff])
-    if (img.complete && img.naturalWidth) init()
-    else img.addEventListener("load", init, { once: true })
+    worker.postMessage({ type: "init", page: pageOff, olive: oliveOff }, [pageOff, oliveOff])
   } catch {
     return null
   }
   worker.onmessage = ({ data }) => { if (data.type === "turned") onTurned(data.position) }
   return {
+    setSource: (img) => worker.postMessage({ type: "source", src: img.currentSrc || img.src }),
     resize: (width) => worker.postMessage({ type: "resize", width }),
     turn: (target, instant) => worker.postMessage({ type: "turn", target, instant }),
     breeze: (on) => worker.postMessage({ type: "breeze", on }),
@@ -55,20 +56,22 @@ function startWorker(page: HTMLCanvasElement, olive: HTMLCanvasElement, img: HTM
   }
 }
 
-function startMainThread(page: HTMLCanvasElement, olive: HTMLCanvasElement, img: HTMLImageElement, onTurned: (p: number) => void): Engine {
+function startMainThread(page: HTMLCanvasElement, olive: HTMLCanvasElement, onTurned: (p: number) => void): Engine {
   let folio: ReturnType<typeof createFolio> | null = null
   let frame = 0
   let width = 0, breeze = false
   let pending: [number | undefined, boolean | undefined] | null = null
-  if (typeof OffscreenCanvas !== "undefined") {
-    img.decode().then(() => {
-      folio = createFolio(img, page, olive, (tick) => { frame = requestAnimationFrame(tick) }, onTurned)
-      if (width) folio.resize(width)
-      folio.setBreeze(breeze)
-      if (pending) folio.turn(...pending)
-    }).catch(() => {})
-  }
   return {
+    setSource: (img) => {
+      if (folio || typeof OffscreenCanvas === "undefined") return
+      img.decode().then(() => {
+        if (folio) return
+        folio = createFolio(img, page, olive, (tick) => { frame = requestAnimationFrame(tick) }, onTurned)
+        if (width) folio.resize(width)
+        folio.setBreeze(breeze)
+        if (pending) folio.turn(...pending)
+      }).catch(() => {})
+    },
     resize: (w) => { width = w; folio?.resize(w) },
     turn: (target, instant) => { if (folio) folio.turn(target, instant); else pending = [target, instant] },
     breeze: (on) => { breeze = on; folio?.setBreeze(on) },
@@ -84,21 +87,28 @@ export default function Folio({ className = "" }: { className?: string }) {
   const position = useRef(0)
   const turningUntil = useRef(0)
   const autoTurned = useRef(false)
+  // Loads after the hero (lib/heroGate): blur → preview → full painting. The
+  // page turn is built from the full painting only, once it arrives.
+  const loadPreview = useHeroStage("preview")
+  const loadFull = useHeroStage("full")
+  const painting = useRef<HTMLImageElement | null>(null)
+  const onPainting = useRef<(img: HTMLImageElement) => void>(() => {})
 
   useEffect(() => {
     const button = buttonRef.current!, page = pageRef.current!, olive = oliveRef.current!
-    const img = button.querySelector("img")!
     const reduced = matchMedia("(prefers-reduced-motion: reduce)")
 
     const onTurned = (p: number) => { position.current = p; turningUntil.current = 0 }
     let entry = engines.get(page)
     if (entry) clearTimeout(entry.release)
     else {
-      const engine = startWorker(page, olive, img, onTurned) ?? startMainThread(page, olive, img, onTurned)
+      const engine = startWorker(page, olive, onTurned) ?? startMainThread(page, olive, onTurned)
       entry = { engine }
       engines.set(page, entry)
     }
     const engine = entry.engine
+    onPainting.current = (img) => engine.setSource(img)
+    if (painting.current) engine.setSource(painting.current)
 
     const turn = (target?: number) => {
       const now = performance.now()
@@ -182,19 +192,20 @@ export default function Folio({ className = "" }: { className?: string }) {
                   ${className}`}
       style={{ aspectRatio: `${FOLIO_W} / ${FOLIO_H}` }}
     >
-      {/* Served as-is so the worker's pixel read reuses this exact download;
-          fetched early at low priority so it's ready long before the reader is. */}
-      <Image
+      {/* Sized per device and loaded on approach (the hero gets the bandwidth
+          first); the worker reads the same file from the cache. */}
+      <ProgressiveImage
+        preview="/landing/about-study-preview"
         src={FOLIO_SRC}
+        sizes="(min-width: 1024px) 53vw, 100vw"
+        blur={FOLIO_BLUR}
         alt="An open book of geometric studies beside a brass compass and a sunlit stone window."
-        fill
-        unoptimized
-        loading="eager"
-        fetchPriority="low"
-        placeholder="blur"
-        blurDataURL={FOLIO_BLUR}
-        decoding="async"
-        className="object-cover"
+        loadPreview={loadPreview}
+        loadFull={loadFull}
+        onFull={(img) => {
+          painting.current = img
+          onPainting.current(img)
+        }}
       />
       <canvas
         ref={oliveRef}
